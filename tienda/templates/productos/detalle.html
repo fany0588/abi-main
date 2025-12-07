@@ -1,0 +1,325 @@
+<!-- tienda/templates/productos/detalle.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ producto.nombre }} - Glow Beauty{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'productos' %}">Productos</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ producto.nombre|truncatechars:30 }}</li>
+            </ol>
+        </nav>
+
+        <div class="row g-5">
+            <!-- Columna de imágenes -->
+            <div class="col-lg-6">
+                <div class="product-image-main mb-4">
+                    {% if producto.imagen_principal %}
+                        <img src="{{ producto.imagen_principal.url }}" alt="{{ producto.nombre }}" 
+                             class="img-fluid rounded" id="mainProductImage"
+                             style="max-height: 500px; object-fit: contain; background: #f8f9fa;">
+                    {% elif producto.imagenes_lista %}
+                        <img src="{{ producto.imagenes_lista.0.url }}" alt="{{ producto.nombre }}" 
+                             class="img-fluid rounded" id="mainProductImage"
+                             style="max-height: 500px; object-fit: contain; background: #f8f9fa;">
+                    {% else %}
+                        <div class="no-image-placeholder rounded d-flex align-items-center justify-content-center" 
+                             style="height: 400px; background: linear-gradient(135deg, #f8f9fa, #e9ecef);">
+                            <i class="fas fa-image fa-5x text-muted"></i>
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if producto.imagenes_lista %}
+                <div class="product-thumbnails">
+                    <h6 class="mb-3">Más imágenes</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for imagen in producto.imagenes_lista|slice:"1:6" %}
+                        <div class="thumbnail" style="width: 80px; height: 80px; cursor: pointer;">
+                            <img src="{{ imagen.url }}" alt="{{ producto.nombre }}" 
+                                 class="img-fluid rounded border" style="width: 100%; height: 100%; object-fit: cover;">
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Columna de información -->
+            <div class="col-lg-6">
+                <div class="product-details">
+                    <!-- Categoría -->
+                    {% if producto.categoria %}
+                    <div class="mb-3">
+                        <span class="badge bg-pink">{{ producto.categoria.nombre }}</span>
+                        {% if producto.subcategoria %}
+                        <span class="badge bg-pink-light">{{ producto.subcategoria.nombre }}</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Nombre y precio -->
+                    <h1 class="product-title mb-3">{{ producto.nombre }}</h1>
+                    
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="product-price h3 text-pink fw-bold me-3">
+                            ${{ producto.precio|floatformat:2 }}
+                        </div>
+                        {% if producto.precio_original %}
+                        <div class="product-original-price text-muted text-decoration-line-through">
+                            ${{ producto.precio_original|floatformat:2 }}
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Rating -->
+                    <div class="product-rating mb-4">
+                        <div class="stars mb-2">
+                            {% for i in "12345"|make_list %}
+                                {% if forloop.counter <= producto.rating|default:5 %}
+                                    <i class="fas fa-star text-warning"></i>
+                                {% else %}
+                                    <i class="far fa-star text-warning"></i>
+                                {% endif %}
+                            {% endfor %}
+                            <span class="ms-2">({{ producto.num_reseñas|default:0 }} reseñas)</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Stock y disponibilidad -->
+                    <div class="product-availability mb-4">
+                        {% if producto.stock > 10 %}
+                            <span class="text-success"><i class="fas fa-check-circle"></i> En stock ({{ producto.stock }} disponibles)</span>
+                        {% elif producto.stock > 0 %}
+                            <span class="text-warning"><i class="fas fa-exclamation-circle"></i> Últimas unidades ({{ producto.stock }} disponibles)</span>
+                        {% else %}
+                            <span class="text-danger"><i class="fas fa-times-circle"></i> Agotado</span>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Descripción -->
+                    <div class="product-description mb-4">
+                        <h5 class="mb-3">Descripción</h5>
+                        <p>{{ producto.descripcion|linebreaks }}</p>
+                        
+                        {% if producto.especificaciones %}
+                        <div class="mt-3">
+                            <h6>Especificaciones:</h6>
+                            <ul>
+                                {% for espec in producto.especificaciones.splitlines %}
+                                    {% if espec.strip %}
+                                    <li>{{ espec.strip }}</li>
+                                    {% endif %}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Formulario para agregar al carrito -->
+                    {% if producto.stock > 0 %}
+                    <form id="addToCartForm" method="post" action="{% url 'agregar_al_carrito' producto.id %}" class="mb-4">
+                        {% csrf_token %}
+                        <div class="row g-3 align-items-center">
+                            <div class="col-auto">
+                                <label for="cantidad" class="col-form-label">Cantidad:</label>
+                            </div>
+                            <div class="col-auto">
+                                <div class="input-group" style="width: 120px;">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="decrementQuantity()">-</button>
+                                    <input type="number" id="cantidad" name="cantidad" value="1" min="1" max="{{ producto.stock }}" 
+                                           class="form-control text-center">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="incrementQuantity()">+</button>
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <button id="addToCartBtn" type="submit" class="btn btn-pink btn-lg">
+                                    <i class="fas fa-shopping-cart me-2"></i>Agregar al Carrito
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    {% else %}
+                    <div class="alert alert-warning mb-4">
+                        <i class="fas fa-bell me-2"></i>
+                        Producto actualmente agotado. Te notificaremos cuando esté disponible nuevamente.
+                        <button class="btn btn-outline-pink btn-sm mt-2">Notificarme</button>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Características -->
+                    <div class="product-features mt-4 pt-4 border-top">
+                        <div class="row text-center">
+                            
+                            
+                            <div class="col-md-3 mb-3">
+                                <div class="feature-icon mb-2">
+                                    <i class="fas fa-shield-alt fa-2x text-pink"></i>
+                                </div>
+                                <div class="feature-text small">Garantía de calidad</div>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <div class="feature-icon mb-2">
+                                    <i class="fas fa-credit-card fa-2x text-pink"></i>
+                                </div>
+                                <div class="feature-text small">Pago seguro</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Productos relacionados -->
+        {% if productos_relacionados %}
+        <div class="row mt-5">
+            <div class="col-12">
+                <h3 class="mb-4">Productos relacionados</h3>
+                <div class="row g-4">
+                    {% for relacionado in productos_relacionados|slice:":4" %}
+                    <div class="col-md-3">
+                        <div class="card product-card h-100">
+                            <a href="{% url 'producto_detalle' relacionado.id relacionado.slug %}">
+                                {% if relacionado.imagen_principal %}
+                                <img src="{{ relacionado.imagen_principal.url }}" class="card-img-top" alt="{{ relacionado.nombre }}"
+                                     style="height: 200px; object-fit: cover;">
+                                {% else %}
+                                <div class="card-img-top bg-light d-flex align-items-center justify-content-center"
+                                     style="height: 200px;">
+                                    <i class="fas fa-image fa-3x text-muted"></i>
+                                </div>
+                                {% endif %}
+                            </a>
+                            <div class="card-body">
+                                <h6 class="card-title">
+                                    <a href="{% url 'producto_detalle' relacionado.id relacionado.slug %}" class="text-decoration-none text-dark">
+                                        {{ relacionado.nombre|truncatechars:40 }}
+                                    </a>
+                                </h6>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold text-pink">${{ relacionado.precio }}</span>
+                                    {% if relacionado.stock > 0 %}
+                                    <a href="{% url 'agregar_al_carrito' relacionado.id %}" class="btn btn-sm btn-outline-pink">
+                                        <i class="fas fa-cart-plus"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Control de cantidad
+    function incrementQuantity() {
+        const input = document.getElementById('cantidad');
+        const max = parseInt(input.max);
+        if (parseInt(input.value) < max) {
+            input.value = parseInt(input.value) + 1;
+        }
+    }
+    
+    function decrementQuantity() {
+        const input = document.getElementById('cantidad');
+        if (parseInt(input.value) > 1) {
+            input.value = parseInt(input.value) - 1;
+        }
+    }
+
+    // Cambiar imagen principal al hacer clic en miniaturas
+    document.addEventListener('DOMContentLoaded', function() {
+        const thumbnails = document.querySelectorAll('.thumbnail');
+        const mainImage = document.getElementById('mainProductImage');
+        
+        thumbnails.forEach(thumb => {
+            thumb.addEventListener('click', function() {
+                const img = this.querySelector('img');
+                if (img && mainImage) mainImage.src = img.src;
+            });
+        });
+
+        // AJAX add-to-cart
+        const addForm = document.getElementById('addToCartForm');
+        if (addForm) {
+            addForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const action = addForm.getAttribute('action');
+                const formData = new FormData(addForm);
+
+                const csrftoken = (function() {
+                    const name = 'csrftoken=';
+                    const cookies = document.cookie.split(';');
+                    for (let i=0;i<cookies.length;i++){
+                        let c = cookies[i].trim();
+                        if (c.indexOf(name)===0) return c.substring(name.length,c.length);
+                    }
+                    return '';
+                })();
+
+                const btn = document.getElementById('addToCartBtn');
+                if (btn) btn.disabled = true;
+
+                fetch(action, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrftoken,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: formData,
+                    credentials: 'same-origin'
+                }).then(resp => {
+                    // If redirected to login (not authenticated), go there
+                    if (resp.redirected) {
+                        window.location.href = resp.url;
+                        return null;
+                    }
+                    return resp.json().catch(()=>null);
+                }).then(data => {
+                    if (!data) return;
+                    // Mostrar mensaje simple
+                    const alertContainerId = 'cartAlertContainer';
+                    let container = document.getElementById(alertContainerId);
+                    if (!container) {
+                        container = document.createElement('div');
+                        container.id = alertContainerId;
+                        const formParent = addForm.parentNode;
+                        formParent.insertBefore(container, addForm);
+                    }
+
+                    if (data.success) {
+                        container.innerHTML = `<div class="alert alert-success">${data.message || 'Producto agregado al carrito'}</div>`;
+                        // Intentar actualizar contador del carrito si existe
+                        const cartCountEl = document.getElementById('cartCount') || document.querySelector('.cart-count');
+                        if (cartCountEl && data.cart_count !== undefined) {
+                            cartCountEl.textContent = data.cart_count;
+                        }
+                    } else {
+                        container.innerHTML = `<div class="alert alert-danger">${data.message || 'No se pudo agregar el producto'}</div>`;
+                    }
+
+                    if (btn) btn.disabled = false;
+                }).catch(err => {
+                    console.error(err);
+                    alert('Ocurrió un error al agregar al carrito');
+                    if (btn) btn.disabled = false;
+                });
+            });
+        }
+    });
+</script>
+{% endblock %}

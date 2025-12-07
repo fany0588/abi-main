@@ -1,0 +1,36 @@
+/* admin_theme.css - tema rosado y micro-interacciones para el admin personalizado */
+:root{
+    --admin-pink-50: #fff6fb;
+    --admin-pink-100: #ffeef6;
+    --admin-pink-200: #ffd6ea;
+    --admin-pink-400: #ff9fb3;
+    --admin-pink-500: #e83e8c;
+    --admin-pink-700: #c2185b;
+}
+
+body.admin-dashboard {
+    background: linear-gradient(180deg, #fff, var(--admin-pink-50));
+    color: #3b1f2b;
+}
+
+.card { border-radius: 12px; }
+.card-header { background: linear-gradient(90deg, var(--admin-pink-100), var(--admin-pink-50)); border-bottom: none; }
+.btn-primary { background: linear-gradient(90deg,var(--admin-pink-500), var(--admin-pink-400)); border: none; }
+.btn-primary:hover{ transform: translateY(-2px); box-shadow: 0 10px 30px rgba(232,62,140,0.08); }
+
+.list-group-item-action { transition: transform .12s ease, background .16s ease; }
+.list-group-item-action:hover { transform: translateX(6px); background: rgba(255,230,240,0.7); }
+.list-group-item-action.active{ background: linear-gradient(90deg,#fff,#ffeef6); border-left:4px solid var(--admin-pink-500); }
+
+.profile-mini { display:flex; gap:.6rem; align-items:center }
+.profile-mini img{ width:40px; height:40px; border-radius:50%; box-shadow:0 6px 18px rgba(200,80,130,0.08); }
+
+/* Inputs */
+.form-control{ border-radius:10px; transition: box-shadow .18s ease, transform .12s ease; }
+.form-control:focus{ box-shadow:0 8px 28px rgba(232,62,140,0.08); transform: translateY(-2px); border-color: var(--admin-pink-400); }
+
+/* Table tweaks */
+table.dataTable thead th { background: linear-gradient(90deg, #fff, var(--admin-pink-50)); }
+
+/* Small responsive */
+@media (max-width: 768px){ .list-group{ display:flex; overflow:auto; gap:.3rem } }

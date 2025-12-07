@@ -1,0 +1,384 @@
+<!-- tienda/templates/productos/lista.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Productos - Glow Beauty{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <!-- Header con breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'index' %}">Inicio</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Productos</li>
+            </ol>
+        </nav>
+
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <h1 class="fw-bold">Nuestros Productos</h1>
+                <p class="lead text-muted">Descubre nuestra exclusiva colección de maquillaje y cuidado de la piel</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <div class="input-group">
+                    <input type="text" class="form-control" placeholder="Buscar productos..." id="searchInput">
+                    <button class="btn btn-pink" type="button">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Sidebar de filtros -->
+            <div class="col-lg-3 mb-4">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-pink text-white">
+                        <h5 class="mb-0 filter-title"><i class="fas fa-filter me-2"></i> Filtros</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Filtro por categorías -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">Categorías</h6>
+                            <div class="list-group list-group-flush">
+                                <a href="{% url 'productos' %}" 
+                                   class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if not request.GET.categoria %}active{% endif %}">
+                                    Todas las categorías
+                                    <span class="badge bg-pink rounded-pill">{{ productos|length }}</span>
+                                </a>
+                                {% for categoria in categorias %}
+                                <a href="?categoria={{ categoria.id }}" 
+                                   class="list-group-item list-group-item-action d-flex justify-content-between align-items-center {% if request.GET.categoria == categoria.id|stringformat:'i' %}active{% endif %}">
+                                    {{ categoria.nombre }}
+                                    <span class="badge bg-light text-dark rounded-pill">{{ categoria.cantidad_productos }}</span>
+                                </a>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Filtro por precio -->
+                        <div class="mb-4">
+                            <h6 class="fw-bold mb-3">Precio</h6>
+                            <form method="get" id="priceFilterForm">
+                                {% if request.GET.categoria %}
+                                <input type="hidden" name="categoria" value="{{ request.GET.categoria }}">
+                                {% endif %}
+                                <div class="row g-2">
+                                    <div class="col">
+                                        <input type="number" name="precio_min" class="form-control form-control-sm" 
+                                               placeholder="Mín" min="0" value="{{ request.GET.precio_min }}">
+                                    </div>
+                                    <div class="col">
+                                        <input type="number" name="precio_max" class="form-control form-control-sm" 
+                                               placeholder="Máx" min="0" value="{{ request.GET.precio_max }}">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-sm btn-pink w-100 mt-2">
+                                    <i class="fas fa-check me-1"></i> Aplicar
+                                </button>
+                                {% if request.GET.precio_min or request.GET.precio_max %}
+                                <a href="{% url 'productos' %}{% if request.GET.categoria %}?categoria={{ request.GET.categoria }}{% endif %}" 
+                                   class="btn btn-sm btn-outline-pink w-100 mt-1">
+                                    <i class="fas fa-times me-1"></i> Limpiar
+                                </a>
+                                {% endif %}
+                            </form>
+                        </div>
+
+                        <!-- Filtro por disponibilidad -->
+                        <div class="mb-3">
+                            <h6 class="fw-bold mb-3">Disponibilidad</h6>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="inStockCheck">
+                                <label class="form-check-label" for="inStockCheck">
+                                    Solo en stock
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="featuredCheck">
+                                <label class="form-check-label" for="featuredCheck">
+                                    Productos destacados
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                
+            </div>
+
+            <!-- Lista de productos -->
+            <div class="col-lg-9">
+                <!-- Controles de vista -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div class="text-muted">
+                        Mostrando <strong>{{ productos|length }}</strong> producto{{ productos|length|pluralize }}
+                    </div>
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-outline-pink active" id="gridView">
+                            <i class="fas fa-th"></i>
+                        </button>
+                        <button type="button" class="btn btn-outline-pink" id="listView">
+                            <i class="fas fa-list"></i>
+                        </button>
+                    </div>
+                </div>
+
+                {% if productos %}
+                <!-- Vista de cuadrícula (predeterminada) -->
+                <div class="row g-4" id="productGrid">
+                    {% for producto in productos %}
+                    <div class="col-xl-3 col-lg-4 col-md-6">
+                        <div class="card product-card h-100 border-0 shadow-sm hover-shadow">
+                            <!-- Badge destacado -->
+                            {% if producto.destacado %}
+                            <div class="position-absolute top-0 start-0 m-2">
+                                <span class="badge bg-danger">Destacado</span>
+                            </div>
+                            {% endif %}
+                            
+                            <!-- Badge oferta -->
+                            {% if producto.precio_original %}
+                            <div class="position-absolute top-0 end-0 m-2">
+                                <span class="badge bg-warning text-dark">Oferta</span>
+                            </div>
+                            {% endif %}
+
+                            <!-- Imagen del producto -->
+                            <a href="{% url 'producto_detalle' producto.id producto.slug %}">
+                                {% if producto.imagen %}
+                                <img src="{{ producto.imagen.url }}" 
+                                     class="card-img-top product-img" 
+                                     alt="{{ producto.nombre }}"
+                                     style="height: 250px; object-fit: cover; background: #f8f9fa;">
+                                {% else %}
+                                <div class="card-img-top d-flex align-items-center justify-content-center bg-light"
+                                     style="height: 250px;">
+                                    <i class="fas fa-image fa-3x text-muted"></i>
+                                </div>
+                                {% endif %}
+                            </a>
+
+                            <div class="card-body">
+                                <!-- Categoría -->
+                                {% if producto.categoria %}
+                                <div class="mb-2">
+                                    <span class="badge bg-pink-light text-pink">{{ producto.categoria.nombre }}</span>
+                                </div>
+                                {% endif %}
+
+                                <!-- Nombre del producto -->
+                                <h6 class="card-title fw-bold">
+                                    <a href="{% url 'producto_detalle' producto.id producto.slug %}" class="text-decoration-none text-dark">
+                                        {{ producto.nombre|truncatechars:50 }}
+                                    </a>
+                                </h6>
+
+                                <!-- Descripción corta -->
+                                <p class="card-text small text-muted mb-3">
+                                    {{ producto.descripcion|truncatechars:80 }}
+                                </p>
+
+                                <!-- Precio -->
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <span class="fw-bold text-pink h5">${{ producto.precio }}</span>
+                                        {% if producto.precio_original %}
+                                        <span class="text-muted text-decoration-line-through small ms-2">
+                                            ${{ producto.precio_original }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <!-- Stock indicator -->
+                                    <div>
+                                        {% if producto.stock > 10 %}
+                                        <span class="badge bg-success">En stock</span>
+                                        {% elif producto.stock > 0 %}
+                                        <span class="badge bg-warning">Pocas unidades</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Agotado</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card-footer bg-white border-top-0 pt-0">
+                                <div class="d-grid">
+                                    {% if producto.stock > 0 %}
+                                    <form method="post" action="{% url 'agregar_al_carrito' producto.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="cantidad" value="1">
+                                        <button type="submit" class="btn btn-pink w-100">
+                                            <i class="fas fa-cart-plus me-2"></i>Agregar al carrito
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                    <button class="btn btn-outline-secondary w-100" disabled>
+                                        <i class="fas fa-bell me-2"></i>Notificar disponibilidad
+                                    </button>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Paginación (si es necesaria) -->
+                {% if productos.has_other_pages %}
+                <nav aria-label="Page navigation" class="mt-5">
+                    <ul class="pagination justify-content-center">
+                        {% if productos.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ productos.previous_page_number }}{% if request.GET.categoria %}&categoria={{ request.GET.categoria }}{% endif %}{% if request.GET.precio_min %}&precio_min={{ request.GET.precio_min }}{% endif %}{% if request.GET.precio_max %}&precio_max={{ request.GET.precio_max }}{% endif %}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+
+                        {% for i in productos.paginator.page_range %}
+                            {% if productos.number == i %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ i }}</span>
+                            </li>
+                            {% else %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ i }}{% if request.GET.categoria %}&categoria={{ request.GET.categoria }}{% endif %}{% if request.GET.precio_min %}&precio_min={{ request.GET.precio_min }}{% endif %}{% if request.GET.precio_max %}&precio_max={{ request.GET.precio_max }}{% endif %}">{{ i }}</a>
+                            </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if productos.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ productos.next_page_number }}{% if request.GET.categoria %}&categoria={{ request.GET.categoria }}{% endif %}{% if request.GET.precio_min %}&precio_min={{ request.GET.precio_min }}{% endif %}{% if request.GET.precio_max %}&precio_max={{ request.GET.precio_max }}{% endif %}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+
+                {% else %}
+                <!-- Mensaje cuando no hay productos -->
+                <div class="text-center py-5">
+                    <i class="fas fa-box-open fa-4x text-muted mb-4"></i>
+                    <h4 class="fw-bold">No se encontraron productos</h4>
+                    <p class="text-muted mb-4">Intenta con otros filtros o categorías</p>
+                    <a href="{% url 'productos' %}" class="btn btn-pink">
+                        <i class="fas fa-redo me-2"></i>Ver todos los productos
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Alternar entre vista de cuadrícula y lista (guarda preferencia en localStorage)
+    function setGridView(isGrid) {
+        const cols = document.querySelectorAll('#productGrid > div');
+        cols.forEach(col => {
+            if (isGrid) {
+                col.classList.remove('col-12');
+                col.classList.add('col-xl-3', 'col-lg-4', 'col-md-6');
+            } else {
+                col.classList.remove('col-xl-3', 'col-lg-4', 'col-md-6');
+                col.classList.add('col-12');
+            }
+        });
+        document.getElementById('gridView').classList.toggle('active', isGrid);
+        document.getElementById('listView').classList.toggle('active', !isGrid);
+        try { localStorage.setItem('productos_view_grid', isGrid ? '1' : '0'); } catch(e){}
+    }
+
+    document.getElementById('gridView').addEventListener('click', function() { setGridView(true); });
+    document.getElementById('listView').addEventListener('click', function() { setGridView(false); });
+
+    // Restaurar preferencia
+    (function(){
+        const pref = localStorage.getItem('productos_view_grid');
+        if (pref === null) { setGridView(true); }
+        else { setGridView(pref === '1'); }
+    })();
+
+    // Búsqueda en tiempo real
+    document.getElementById('searchInput').addEventListener('keyup', function() {
+        const searchTerm = this.value.toLowerCase();
+        const productCards = document.querySelectorAll('.product-card');
+        
+        productCards.forEach(card => {
+            const title = card.querySelector('.card-title').textContent.toLowerCase();
+            const description = card.querySelector('.card-text').textContent.toLowerCase();
+            
+            if (title.includes(searchTerm) || description.includes(searchTerm)) {
+                card.parentElement.style.display = 'block';
+            } else {
+                card.parentElement.style.display = 'none';
+            }
+        });
+    });
+
+    // Filtro de disponibilidad
+    document.getElementById('inStockCheck').addEventListener('change', function() {
+        const productCards = document.querySelectorAll('.product-card');
+        const onlyInStock = this.checked;
+        
+        productCards.forEach(card => {
+            const stockBadge = card.querySelector('.badge.bg-success, .badge.bg-warning, .badge.bg-secondary');
+            
+            if (onlyInStock) {
+                if (stockBadge && stockBadge.classList.contains('bg-secondary')) {
+                    card.parentElement.style.display = 'none';
+                }
+            } else {
+                card.parentElement.style.display = 'block';
+            }
+        });
+    });
+</script>
+
+<style>
+    /* Estilos para el título de filtros (texto e icono más oscuro) */
+    .filter-title {
+        color: #2b0520 !important; /* oscuro, contraste sobre fondo rosado */
+        font-weight: 700;
+    }
+    .filter-title .fa-filter {
+        color: #2b0520 !important;
+    }
+
+    .product-card {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .product-card:hover {
+        transform: translateY(-5px);
+    }
+    
+    .hover-shadow:hover {
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
+    }
+    
+    .product-img {
+        transition: transform 0.5s ease;
+    }
+    
+    .product-card:hover .product-img {
+        transform: scale(1.05);
+    }
+    
+    .bg-pink-light {
+        background-color: #fce4ec;
+    }
+    
+    .border-pink {
+        border-color: #e83e8c !important;
+    }
+</style>
+{% endblock %}

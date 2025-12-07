@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminar Producto - Admin{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h2>Eliminar Producto</h2>
+    <div class="card mt-3">
+        <div class="card-body">
+            <p>¿Estás segura de que deseas eliminar el producto <strong>{{ producto.nombre }}</strong>?</p>
+            <form method="post">
+                {% csrf_token %}
+                <button class="btn btn-danger" type="submit">Sí, eliminar</button>
+                <a href="{% url 'lista_productos_general' %}" class="btn btn-link">Cancelar</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

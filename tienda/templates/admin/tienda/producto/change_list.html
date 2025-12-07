@@ -1,0 +1,11 @@
+{% extends "admin/change_list.html" %}
+{% load static %}
+
+{# Carga estilos personalizados solo para el change_list de Producto #}
+{% block extrahead %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/admin_product.css' %}">
+{% endblock %}
+
+{# No necesitamos redefinir el contenido; extendemos y dejamos que
+   el admin renderice la lista por defecto pero con nuestros estilos. #}

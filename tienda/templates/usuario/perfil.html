@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+{% load form_tags %}
+{% block extra_css %}
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'css/perfil.css' %}">
+{% endblock %}
+{% block title %}Mi Perfil - Glow Beauty{% endblock %}
+
+{% block content %}
+<section class="py-5 perfil-page {% if request.user.perfil.nivel_membresia == 'premium' %}premium{% endif %}" id="perfilPage">
+  <div class="container">
+    <div class="d-flex align-items-start justify-content-between mb-3">
+      <h2 class="fw-bold mb-0 text-pink perfil-title">Mi Perfil</h2>
+      <div class="perfil-controls d-flex gap-2 align-items-center">
+        <div class="btn-group" role="group" aria-label="Temas">
+          <button type="button" class="btn btn-sm btn-outline-pink" id="theme-soft" title="Tema suave">Suave</button>
+          <button type="button" class="btn btn-sm btn-outline-pink" id="theme-normal" title="Tema normal">Normal</button>
+          <button type="button" class="btn btn-sm btn-outline-pink" id="theme-vivid" title="Tema vivo">Vivo</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-pink" id="toggle-dark" title="Modo oscuro">Dark</button>
+      </div>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="profile-card text-center p-4">
+          {% if request.user.perfil.avatar %}
+            <img src="{{ request.user.perfil.avatar.url }}" alt="Avatar" class="profile-avatar mx-auto d-block mb-3 {% if request.user.perfil.nivel_membresia == 'premium' %}avatar-pulse{% endif %}" id="profileAvatar">
+          {% else %}
+            <div class="profile-avatar mx-auto d-block mb-3 {% if request.user.perfil.nivel_membresia == 'premium' %}avatar-pulse{% endif %}" style="background:linear-gradient(90deg,var(--pink-200),#fff); display:flex; align-items:center; justify-content:center; font-weight:700; color:var(--pink-700)" id="profileAvatar">
+              {{ request.user.first_name|default:request.user.username|slice:":1"|upper }}
+            </div>
+          {% endif %}
+          <h4 class="mb-0">{{ request.user.get_full_name|default:request.user.username }}</h4>
+          <div class="small-muted mb-2">{{ request.user.email }}</div>
+          <div class="profile-meta mb-3">
+            <div>Puntos: <strong>{{ request.user.perfil.puntos_fidelidad }}</strong></div>
+            <div>Membresía: <strong>{{ request.user.perfil.nivel_membresia|capfirst }}</strong></div>
+          </div>
+          <a href="#editar" class="btn btn-outline-pink w-100 mb-2">Editar perfil</a>
+          <a href="{% url 'historial_pedidos' %}" class="btn btn-pink w-100">Ver mis pedidos</a>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="profile-card p-4" id="editar">
+          <h5 class="mb-3">Información de la cuenta</h5>
+          <form method="post" enctype="multipart/form-data" id="perfilForm">
+            {% csrf_token %}
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Nombre</label>
+                {{ user_form.first_name|add_class:'form-control' }}
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Apellido</label>
+                {{ user_form.last_name|add_class:'form-control' }}
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Email</label>
+              {{ user_form.email|add_class:'form-control' }}
+            </div>
+
+            <h5 class="mt-4 mb-3">Perfil</h5>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Teléfono</label>
+                {{ perfil_form.telefono|add_class:'form-control' }}
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Ciudad</label>
+                {{ perfil_form.ciudad|add_class:'form-control' }}
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Dirección</label>
+              {{ perfil_form.direccion|add_class:'form-control' }}
+            </div>
+            <div class="row">
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Código postal</label>
+                {{ perfil_form.codigo_postal|add_class:'form-control' }}
+              </div>
+              <div class="col-md-6 mb-3">
+                <label class="form-label">Avatar</label>
+                {{ perfil_form.avatar }}
+                {% if request.user.perfil.avatar %}
+                  <div class="form-text">Avatar actual: 
+                    <a href="{{ request.user.perfil.avatar.url }}" target="_blank">{{ request.user.perfil.avatar.name }}</a>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="d-flex gap-2">
+              <button class="btn btn-pink" type="submit">Guardar cambios</button>
+              <a href="{% url 'index' %}" class="btn btn-outline-pink">Cancelar</a>
+            </div>
+          </form>
+        </div>
+
+        <div class="profile-card mt-4 p-3">
+          <h5 class="mb-3">Pedidos recientes</h5>
+          {% if pedidos %}
+            <div class="list-group">
+              {% for pedido in pedidos|slice:":5" %}
+              <a href="{% url 'detalle_pedido' pedido.id %}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                <div>
+                  <strong>#{{ pedido.numero_pedido }}</strong>
+                  <div class="small text-muted">{{ pedido.fecha_pedido }}</div>
+                </div>
+                <div class="text-end">
+                  <div class="fw-bold">${{ pedido.total }}</div>
+                  <div class="small text-muted">{{ pedido.get_estado_display }}</div>
+                </div>
+              </a>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p>No tienes pedidos recientes.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block extra_js %}
+  <script>
+    (function(){
+      const page = document.getElementById('perfilPage');
+      if(!page) return;
+
+      // Helpers
+      const applyTheme = (t)=>{
+        page.classList.remove('theme-soft','theme-normal','theme-vivid');
+        page.classList.add('theme-'+t);
+        // set active visual on buttons
+        ['soft','normal','vivid'].forEach(k=>{
+          const b = document.getElementById('theme-'+k);
+          if(!b) return;
+          if(k===t) b.classList.add('active'); else b.classList.remove('active');
+        });
+      };
+      const applyDark = (d)=>{
+        if(d) page.classList.add('dark'); else page.classList.remove('dark');
+        const btnDark = document.getElementById('toggle-dark');
+        if(btnDark) btnDark.textContent = d ? 'Dark ✓' : 'Dark';
+      };
+
+      // Load saved preferences
+      const savedTheme = localStorage.getItem('perfil_theme') || 'normal';
+      const savedDark = localStorage.getItem('perfil_dark') === 'true';
+      applyTheme(savedTheme);
+      applyDark(savedDark);
+
+      // Buttons
+      const btnSoft = document.getElementById('theme-soft');
+      const btnNormal = document.getElementById('theme-normal');
+      const btnVivid = document.getElementById('theme-vivid');
+      const btnDark = document.getElementById('toggle-dark');
+
+      if(btnSoft) btnSoft.addEventListener('click', ()=>{ localStorage.setItem('perfil_theme','soft'); applyTheme('soft'); });
+      if(btnNormal) btnNormal.addEventListener('click', ()=>{ localStorage.setItem('perfil_theme','normal'); applyTheme('normal'); });
+      if(btnVivid) btnVivid.addEventListener('click', ()=>{ localStorage.setItem('perfil_theme','vivid'); applyTheme('vivid'); });
+      if(btnDark) btnDark.addEventListener('click', ()=>{ const now = !page.classList.contains('dark'); localStorage.setItem('perfil_dark', now); applyDark(now); });
+
+      // Make "Editar perfil" scroll smoothly to the form and focus first input
+      const editLinks = document.querySelectorAll('a[href="#editar"]');
+      editLinks.forEach(a=>{
+        a.addEventListener('click', function(ev){
+          ev.preventDefault();
+          const target = document.getElementById('editar');
+          if(!target) return;
+          target.scrollIntoView({behavior:'smooth', block:'center'});
+          // focus first input
+          setTimeout(()=>{
+            const firstInput = target.querySelector('#perfilForm input, #perfilForm textarea, #perfilForm select');
+            if(firstInput) firstInput.focus();
+          }, 420);
+        });
+      });
+
+      // Ensure controls are enabled for everyone and show tooltip for upgrade if desired
+      const controls = document.querySelectorAll('.perfil-controls button');
+      controls.forEach(btn=>{ btn.removeAttribute('disabled'); btn.classList.remove('opacity-50'); });
+
+    })();
+  </script>
+{% endblock %}
